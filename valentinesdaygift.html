@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>To Madison — Valentine Letter</title>
+<style>
+  :root{
+    --bg1:#fff5f7;
+    --bg2:#fffafc;
+    --accent:#ff4d6d;
+
+    /* envelope palette to match your image */
+    --env-base:#f3ead5;
+    --env-edge: rgba(0,0,0,0.10);
+    --shadow: 0 26px 70px rgba(0,0,0,0.10);
+
+    --paper:#fffdf8;
+    --ink:#1f1f1f;
+    --muted:#6b6b6b;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    background: linear-gradient(180deg,var(--bg1),var(--bg2));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    color:var(--ink);
+  }
+
+  .wrap{
+    width:min(1200px, 96vw);
+    height:min(860px, calc(100vh - 48px));
+    background: rgba(255,255,255,0.96);
+    border-radius:18px;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.08);
+    position:relative;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .stage{
+    width:100%;
+    height:100%;
+    display:grid;
+    place-items:center;
+    position:relative;
+  }
+
+  /* --- ENVELOPE --- */
+  .envelope{
+    width:min(980px, 92vw);
+    height:min(560px, 62vh);
+    position:relative;
+    filter: drop-shadow(var(--shadow));
+  }
+
+  /* Real image for CLOSED envelope */
+  .env-closed-img{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    z-index:6;
+    transition: opacity 380ms ease, transform 900ms cubic-bezier(.15,.9,.15,1);
+  }
+
+  /* A simple OPEN-envelope base shown only after opening (since we only have closed image) */
+  .env-open-base{
+    position:absolute;
+    inset:0;
+    border-radius:18px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.35), rgba(0,0,0,0.03)),
+      radial-gradient(120% 80% at 50% 20%, rgba(255,255,255,0.75), transparent 60%),
+      linear-gradient(180deg, #f9f0da, var(--env-base));
+    border:1px solid rgba(0,0,0,0.08);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+    z-index:3;
+    opacity:0;
+    transition: opacity 380ms ease;
+    overflow:hidden;
+  }
+
+  /* pocket to look like an envelope interior */
+  .env-open-base::after{
+    content:"";
+    position:absolute;
+    left:8%;
+    right:8%;
+    bottom:10%;
+    height:44%;
+    background: linear-gradient(180deg, rgba(0,0,0,0.03), rgba(0,0,0,0.01));
+    border-radius:14px;
+    border:1px solid rgba(0,0,0,0.06);
+    opacity:0.75;
+  }
+
+  /* FLAP overlay (triangle) that opens */
+  .env-flap{
+    position:absolute;
+    left:50%;
+    top:10%;
+    transform: translateX(-50%) rotateX(0deg);
+    transform-origin: 50% 0%;
+    width:0;
+    height:0;
+    border-style:solid;
+    border-width: 0 calc(46% ) calc(36% ) calc(46% );
+    border-color: transparent transparent #f7efd9 transparent;
+    filter: drop-shadow(0 14px 18px rgba(0,0,0,0.14));
+    z-index:8;
+    opacity:0;
+    transition:
+      transform 900ms cubic-bezier(.2,.9,.2,1),
+      opacity 220ms ease;
+  }
+  .env-flap::after{
+    /* a subtle crease highlight */
+    content:"";
+    position:absolute;
+    left:-46vw; /* doesn't matter exact; we only need a soft gradient across triangle */
+    top:-3px;
+    width:92vw;
+    height:3px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent);
+    opacity:0.35;
+  }
+
+  /* Address label on the CLOSED envelope */
+  .address{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:7;
+    pointer-events:none;
+    transition: opacity 260ms ease;
+  }
+  .addr-card{
+    width:min(520px, 70%);
+    background: rgba(255,255,255,0.55);
+    border:1px solid rgba(0,0,0,0.06);
+    border-radius:12px;
+    padding:18px 22px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+    text-align:left;
+  }
+  .addr-row{
+    display:flex;
+    gap:10px;
+    align-items:baseline;
+    font-size:16px;
+    line-height:1.55;
+  }
+  .addr-label{
+    min-width:60px;
+    color:var(--muted);
+    font-weight:800;
+    letter-spacing:0.3px;
+  }
+  .addr-value{
+    font-weight:750;
+    color:#222;
+  }
+
+  /* OPEN state: fade closed image away, show open base + flap */
+  .envelope.open .env-closed-img{
+    opacity:0;
+    transform: translateY(10px) scale(0.985);
+  }
+  .envelope.open .env-open-base{
+    opacity:1;
+  }
+  .envelope.open .env-flap{
+    opacity:1;
+    transform: translateX(-50%) rotateX(160deg);
+  }
+  .envelope.open .address{
+    opacity:0; /* hide address when opened */
+  }
+
+  /* --- LETTER (rises out) --- */
+  .letter{
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform: translate(-50%, 10%) scale(0.96);
+    width:min(900px, 86vw);
+    height:min(640px, 74vh);
+    background: var(--paper);
+    border-radius:14px;
+    border:1px solid rgba(0,0,0,0.06);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.14);
+    z-index:12;
+    opacity:0;
+    pointer-events:none;
+    transition:
+      transform 900ms cubic-bezier(.15,.9,.15,1),
+      opacity 300ms ease;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .envelope.open ~ .letter{
+    opacity:1;
+    transform: translate(-50%, -52%) scale(1);
+    pointer-events:auto;
+  }
+
+  .letter-head{
+    padding:22px 26px 10px;
+    border-bottom:1px solid rgba(0,0,0,0.06);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .letter-title{
+    margin:0;
+    font-size:20px;
+    color:var(--accent);
+    letter-spacing:0.2px;
+  }
+  .letter-sub{
+    margin:0;
+    font-size:13px;
+    color:var(--muted);
+    font-weight:700;
+  }
+
+  .letter-body{
+    padding:22px 26px;
+    overflow:auto;
+    flex:1;
+  }
+  .paper{
+    max-width:680px;
+    margin:0 auto;
+    color:#1e1e1e;
+    font-size:18px;
+    line-height:1.7;
+  }
+  .paper p{ margin:12px 0; }
+  .sig{ margin-top:18px; text-align:right; font-weight:900; }
+
+  .letter-actions{
+    padding:18px 18px 22px;
+    border-top:1px solid rgba(0,0,0,0.06);
+    display:flex;
+    justify-content:center;
+    gap:14px;
+  }
+
+  /* Buttons */
+  .controls{
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    bottom:18px;
+    display:flex;
+    gap:26px;               /* IMPORTANT: bigger spacing */
+    align-items:center;
+    justify-content:center;
+    z-index:20;
+    flex-wrap:wrap;
+  }
+
+  .btn{
+    border:0;
+    border-radius:999px;
+    padding:12px 20px;
+    font-weight:900;
+    cursor:pointer;
+    font-size:15px;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.10);
+    user-select:none;
+    white-space:nowrap;
+  }
+  .btn-open{
+    background: linear-gradient(90deg,#ff7b94,#ff4d6d);
+    color:white;
+  }
+  .btn-ignore{
+    background:#fff;
+    border:2px solid rgba(0,0,0,0.10);
+    color:#333;
+    will-change: transform;
+  }
+  .btn-accept{
+    background: linear-gradient(90deg,#ff6e90,#ff3b60);
+    color:#fff;
+  }
+  .btn-decline{
+    background:#fff;
+    border:2px solid rgba(0,0,0,0.10);
+    color:#333;
+  }
+
+  /* Toast */
+  .toast{
+    position:fixed;
+    left:50%;
+    transform:translateX(-50%);
+    bottom:22px;
+    background:#111;
+    color:#fff;
+    padding:12px 18px;
+    border-radius:999px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    z-index:99999;
+    opacity:0;
+    transition: opacity .22s ease, transform .22s ease;
+    pointer-events:none;
+    font-weight:900;
+    letter-spacing:0.2px;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-6px); }
+
+  /* Hearts */
+  .heart{
+    position:fixed;
+    width:26px;
+    height:26px;
+    pointer-events:none;
+    z-index:9999;
+    transform-origin:center;
+  }
+
+  @media (max-width:720px){
+    .addr-card{ width:90%; }
+    .addr-row{ font-size:14px; }
+    .letter{ height:min(680px, 80vh); }
+    .paper{ font-size:16px; }
+    .controls{ gap:18px; bottom:14px; }
+    .env-flap{ top:12%; }
+  }
+</style>
+</head>
+
+<body>
+  <div class="wrap" id="wrap">
+    <div class="stage">
+      <!-- ENVELOPE -->
+      <div class="envelope" id="envelope" aria-label="Envelope">
+        <div class="env-open-base" aria-hidden="true"></div>
+
+        <!-- CLOSED image (your provided envelope) -->
+        <img class="env-closed-img" src="envelope_closed.png" alt="Envelope" />
+
+        <!-- Address text on top of closed image -->
+        <div class="address" id="address">
+          <div class="addr-card">
+            <div class="addr-row">
+              <div class="addr-label">To:</div>
+              <div class="addr-value">Madison Lynch</div>
+            </div>
+            <div class="addr-row">
+              <div class="addr-label">From:</div>
+              <div class="addr-value">Adrian Castillero</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flap overlay that opens -->
+        <div class="env-flap" aria-hidden="true"></div>
+      </div>
+
+      <!-- LETTER -->
+      <div class="letter" id="letter" role="article" aria-label="Letter">
+        <div class="letter-head">
+          <div>
+            <h2 class="letter-title">Dear Madsie,</h2>
+            <p class="letter-sub">I love you so much!</p>
+          </div>
+          <div style="text-align:right; font-size:13px; color:var(--muted); font-weight:800;">
+            💌
+          </div>
+        </div>
+
+        <div class="letter-body">
+          <div class="paper">
+            <!-- EDIT YOUR TEXT HERE -->
+            <p>
+              I know you don't really care about valentines, but I wanted to show you I still love doing these little things for you.
+            </p>
+            <p>
+              I love you so much, you genuinely make me the happiest and most motivated guy on the entire planet. Every day with you is a another day where I get up happy
+              - you get me through the day and I dont know what I'd do without you. I miss making you laugh, and seeing you smile. 
+            </p>
+            <p>
+              I know things haven't been great, but I want to show you who I am, so I have one very important question for you...
+            </p>
+            <p style="font-weight:950; font-size:19px; color:#222;">
+              Will you be my Valentine Madsie?
+            </p>
+            <p class="sig">— Adrian</p>
+            <!-- END EDIT -->
+          </div>
+        </div>
+
+        <div class="letter-actions">
+          <button class="btn btn-accept" id="acceptBtn">Accept 💗</button>
+          <button class="btn btn-decline" id="declineBtn">Decline</button>
+        </div>
+      </div>
+
+      <!-- START CONTROLS -->
+      <div class="controls" id="controls">
+        <button class="btn btn-open" id="openBtn">Open letter</button>
+        <button class="btn btn-ignore" id="ignoreBtn">Ignore letter</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Not allowed 😌</div>
+
+<script>
+(() => {
+  const envelope = document.getElementById('envelope');
+  const openBtn  = document.getElementById('openBtn');
+  const ignoreBtn= document.getElementById('ignoreBtn');
+  const controls = document.getElementById('controls');
+
+  const acceptBtn= document.getElementById('acceptBtn');
+  const declineBtn = document.getElementById('declineBtn');
+  const toast = document.getElementById('toast');
+
+  // OPEN animation
+  openBtn.addEventListener('click', () => {
+    envelope.classList.add('open');
+    setTimeout(() => {
+      controls.style.display = 'none';
+      acceptBtn.focus();
+    }, 450);
+  });
+
+ // IGNORE button: dodge using transform (stays visible, no teleport)
+let dodgeX = 0;
+let dodgeY = 0;
+
+function dodgeAway() {
+  // random move, but not extreme
+  const x = (Math.random() * 160) - 80;  // -80..+80
+  const y = (Math.random() * 40) - 20;   // -20..+20
+
+  dodgeX = x;
+  dodgeY = y;
+
+  ignoreBtn.style.transition = 'transform 160ms ease';
+  ignoreBtn.style.transform = `translate(${dodgeX}px, ${dodgeY}px)`;
+}
+
+// Detect proximity
+document.addEventListener('mousemove', (e) => {
+  if (envelope.classList.contains('open')) return;
+
+  const rect = ignoreBtn.getBoundingClientRect();
+  if (!rect.width) return;
+
+  const dx = Math.max(rect.left - e.clientX, 0, e.clientX - rect.right);
+  const dy = Math.max(rect.top - e.clientY, 0, e.clientY - rect.bottom);
+  const dist = Math.hypot(dx, dy);
+
+  if (dist < 70) {
+    if (!ignoreBtn.dataset.moving) {
+      ignoreBtn.dataset.moving = "1";
+      dodgeAway();
+      setTimeout(() => {
+        ignoreBtn.removeAttribute('data-moving');
+      }, 180);
+    }
+  }
+});
+
+ignoreBtn.addEventListener('mouseenter', () => {
+  if (envelope.classList.contains('open')) return;
+  dodgeAway();
+});
+
+ignoreBtn.addEventListener('click', (ev) => {
+  ev.preventDefault();
+  if (envelope.classList.contains('open')) return;
+  dodgeAway();
+});
+
+  // Only dodge BEFORE opening
+  
+
+  // Decline = Not allowed toast
+  declineBtn.addEventListener('click', () => showToast("Not allowed - haha loser!"));
+
+  function showToast(text){
+    toast.textContent = text;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1400);
+  }
+
+  // Accept = hearts
+  acceptBtn.addEventListener('click', () => {
+    burstHearts(46);
+  });
+
+  function burstHearts(count){
+    for (let i=0; i<count; i++){
+      createHeart(i * 35);
+    }
+  }
+
+  function createHeart(delay){
+    const el = document.createElement('div');
+    el.className = 'heart';
+    el.innerHTML = `<svg viewBox="0 0 32 29.6" width="26" height="26" aria-hidden="true">
+      <path fill="#ff4d6d" d="M23.6,0C21.3,0,19.2,1.2,17.9,3.1C16.6,1.2,14.5,0,12.2,0C7.1,0,3,4.1,3,9.2
+      c0,11.1,16.6,18.4,16.6,18.4S36.2,20.3,36.2,9.2C36.2,4.1,32.1,0,27,0H23.6z"/></svg>`;
+    document.body.appendChild(el);
+
+    const startX = window.innerWidth/2 + (Math.random()-0.5)*140;
+    const startY = window.innerHeight/2 + (Math.random()-0.5)*70;
+
+    el.style.left = startX + 'px';
+    el.style.top  = startY + 'px';
+    el.style.opacity = '0';
+
+    const dx = (Math.random()-0.5)*520;
+    const dy = -320 - Math.random()*320;
+    const duration = 1400 + Math.random()*1400;
+    const rotate = (Math.random()-0.5)*720;
+
+    let start = null;
+    function frame(t){
+      if (!start) start = t;
+      const p = Math.min(1, (t-start)/duration);
+      const ease = 1 - Math.pow(1-p, 3);
+
+      el.style.left = (startX + dx*ease) + 'px';
+      el.style.top  = (startY + dy*ease) + 'px';
+      el.style.opacity = (0.75 * (1-p));
+      el.style.transform = `rotate(${rotate*ease}deg) scale(${0.9 + 0.6*ease})`;
+
+      if (p < 1) requestAnimationFrame(frame);
+      else setTimeout(()=>el.remove(), 650);
+    }
+
+    setTimeout(() => requestAnimationFrame(frame), delay);
+  }
+})();
+</script>
+</body>
+</html>
